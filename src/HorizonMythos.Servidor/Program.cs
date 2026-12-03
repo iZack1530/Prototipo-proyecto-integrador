@@ -5,6 +5,7 @@ using HorizonMythos.Servidor.Persistencia;
 using HorizonMythos.Servidor.Servicios;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 var constructor = WebApplication.CreateBuilder(args);
 string? puertoRender = Environment.GetEnvironmentVariable("PORT");
@@ -16,6 +17,7 @@ string cadenaConexion = configuracion.GetConnectionString("Principal") ?? "";
 string cadenaEfectiva = string.IsNullOrWhiteSpace(cadenaConexion)
     ? "Host=localhost;Database=horizon_mythos"
     : cadenaConexion;
+cadenaEfectiva = NormalizarCadenaConexion(cadenaEfectiva);
 
 constructor.Services.AddDbContext<ContextoBd>(opciones => opciones.UseNpgsql(cadenaEfectiva));
 constructor.Services.AddSignalR();
@@ -91,5 +93,44 @@ aplicacion.MapCombates();
 aplicacion.MapHub<HubCombate>("/hub/combate");
 
 aplicacion.Run();
+
+static string NormalizarCadenaConexion(string cadena)
+{
+    if (!cadena.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+        !cadena.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        return cadena;
+
+    var uri = new Uri(cadena);
+    string[] credenciales = uri.UserInfo.Split(':', 2);
+    var constructor = new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.IsDefaultPort ? 5432 : uri.Port,
+        Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+        Username = Uri.UnescapeDataString(credenciales[0]),
+        Password = credenciales.Length > 1 ? Uri.UnescapeDataString(credenciales[1]) : ""
+    };
+
+    foreach (string parametro in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+    {
+        string[] partes = parametro.Split('=', 2);
+        if (partes.Length != 2) continue;
+        if (!Uri.UnescapeDataString(partes[0]).Equals("sslmode", StringComparison.OrdinalIgnoreCase))
+            continue;
+
+        constructor.SslMode = Uri.UnescapeDataString(partes[1]).ToLowerInvariant() switch
+        {
+            "disable" => SslMode.Disable,
+            "allow" => SslMode.Allow,
+            "prefer" => SslMode.Prefer,
+            "require" => SslMode.Require,
+            "verify-ca" => SslMode.VerifyCA,
+            "verify-full" => SslMode.VerifyFull,
+            _ => constructor.SslMode
+        };
+    }
+
+    return constructor.ConnectionString;
+}
 
 public partial class Program { }
