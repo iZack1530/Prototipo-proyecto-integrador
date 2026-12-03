@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
 var constructor = WebApplication.CreateBuilder(args);
+string? puertoRender = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(puertoRender))
+    constructor.Configuration["Kestrel:Endpoints:Http:Url"] = $"http://0.0.0.0:{puertoRender}";
 IConfiguration configuracion = constructor.Configuration;
 
 string cadenaConexion = configuracion.GetConnectionString("Principal") ?? "";

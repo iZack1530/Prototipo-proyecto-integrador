@@ -1,0 +1,26 @@
+databases:
+  - name: horizon-mythos-bd
+    plan: free
+    region: oregon
+    databaseName: horizon_mythos
+    user: horizon
+
+services:
+  - type: web
+    name: horizon-mythos-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./despliegue/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/salud
+    autoDeploy: false
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Persistencia__MigrarAutomaticamente
+        value: "true"
+      - key: ConnectionStrings__Principal
+        fromDatabase:
+          name: horizon-mythos-bd
+          property: connectionString

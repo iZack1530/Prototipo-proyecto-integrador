@@ -25,5 +25,5 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 COPY --from=compilacion /app/publicacion ./
 RUN mkdir -p /app/wwwroot/media
 
-EXPOSE 8080
+EXPOSE 8080 10000
 ENTRYPOINT ["dotnet", "HorizonMythos.Servidor.dll"]

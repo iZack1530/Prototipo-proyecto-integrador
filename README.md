@@ -35,6 +35,20 @@ Abre `http://localhost:8000/` para la portada, `http://localhost:8000/laboratori
 2. En **Settings → Pages**, elige *Deploy from a branch*, rama `main` y carpeta `/ (root)`.
 3. Abre `https://<usuario>.github.io/<repositorio>/laboratorio/`.
 
+## Desplegar la API en Render
+
+El archivo `render.yaml` define un **Web Service** con Docker y una base **PostgreSQL** gratuita. Para desplegarlo:
+
+1. En Render elige **New → Blueprint**, conecta el repositorio y confirma `render.yaml`.
+2. Render crea `horizon-mythos-api` y `horizon-mythos-bd`, e inyecta la cadena de conexión.
+3. Comprueba `https://horizon-mythos-api.onrender.com/api/salud`.
+4. En el servicio → **Settings → Deploy Hook**, copia la URL.
+5. En GitHub → **Settings → Secrets and variables → Actions**, crea el secreto `RENDER_DEPLOY_HOOK_URL` con esa URL.
+
+El workflow solo dispara el deploy después de compilar y pasar las pruebas. Si prefieres el deploy automático de Render, cambia `autoDeploy: false` a `true` en `render.yaml`.
+
+El servicio gratuito se duerme tras 15 minutos sin tráfico y la base gratuita expira a los 30 días. El sistema de archivos es efímero, así que las imágenes subidas a la galería se pierden en cada reinicio. Para el sitio estático puedes seguir usando GitHub Pages; si quieres conectar el cliente de combate, define `window.MYTHOS_HUB_URL = "https://horizon-mythos-api.onrender.com/hub/combate"`.
+
 ## Datos
 
 Los datos se guardan en el `localStorage` del navegador. Usa la pestaña Reglas → **Cargar datos de prueba** o **Importar todo** con `datos_prueba.json`. En Ajustes puedes exportarlos para respaldarlos o moverlos entre equipos. La música y los efectos arrancan tras el primer clic.
