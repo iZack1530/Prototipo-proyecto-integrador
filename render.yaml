@@ -24,3 +24,12 @@ services:
         fromDatabase:
           name: horizon-mythos-bd
           property: connectionString
+
+services:
+  - type: web
+    name: horizon-mythos
+    runtime: static
+    plan: free
+    region: oregon
+    buildCommand: ""
+    staticPublishPath: .
