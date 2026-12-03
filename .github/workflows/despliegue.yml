@@ -33,26 +33,17 @@ jobs:
       - name: Construir imagen de la API
         run: docker build -f despliegue/Dockerfile -t horizon-mythos-api:ci .
 
-  desplegar:
+  desplegar-render:
     needs: compilar-probar
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    environment: produccion
     steps:
-      - name: Reiniciar el stack por SSH
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: |
-            set -e
-            cd "${{ secrets.RUTA_PROYECTO }}"
-            git fetch --prune
-            git checkout main
-            git pull --ff-only
-            cd despliegue
-            docker compose pull bd nginx || true
-            docker compose up -d --build --remove-orphans
-            docker compose ps
-            curl --fail --retry 10 --retry-delay 3 http://localhost/api/salud
+      - name: Disparar despliegue en Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL no está configurado; se omite el despliegue."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
