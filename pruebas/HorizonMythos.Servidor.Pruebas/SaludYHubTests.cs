@@ -25,9 +25,9 @@ public sealed class SaludYHubTests
         using var fabrica = new FabricaServidor();
         var conectado = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        await using HubConnection conexion = await FabricaServidor.ConectarHubAsync(fabrica);
-        conexion.On<JsonElement>("Conectado", carga =>
-            conectado.TrySetResult(carga.GetProperty("conexionId").GetString() ?? ""));
+        await using HubConnection conexion = await FabricaServidor.ConectarHubAsync(fabrica,
+            c => c.On<JsonElement>("Conectado", carga =>
+                conectado.TrySetResult(carga.GetProperty("conexionId").GetString() ?? "")));
 
         string eco = await conexion.InvokeAsync<string>("Eco", "hola");
         Assert.Equal("eco: hola", eco);

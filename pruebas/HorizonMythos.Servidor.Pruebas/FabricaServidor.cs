@@ -65,7 +65,8 @@ public sealed class FabricaServidor : WebApplicationFactory<Program>
         return cliente;
     }
 
-    public static async Task<HubConnection> ConectarHubAsync(FabricaServidor fabrica)
+    public static async Task<HubConnection> ConectarHubAsync(FabricaServidor fabrica,
+        Action<HubConnection>? configurar = null)
     {
         var conexion = new HubConnectionBuilder()
             .WithUrl(new Uri(fabrica.Server.BaseAddress, "hub/combate"), opciones =>
@@ -74,6 +75,7 @@ public sealed class FabricaServidor : WebApplicationFactory<Program>
                 opciones.HttpMessageHandlerFactory = _ => fabrica.Server.CreateHandler();
             })
             .Build();
+        configurar?.Invoke(conexion);
         await conexion.StartAsync();
         return conexion;
     }
